@@ -1,0 +1,14 @@
+# Enforce Unix LF line endings across all text files so builds on Ubuntu CI
+# never break when authored or pushed from Windows.
+* text=auto eol=lf
+
+*.sh text eol=lf
+*.py text eol=lf
+*.fragment text eol=lf
+*.patch text eol=lf
+*.env text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.txt text eol=lf
