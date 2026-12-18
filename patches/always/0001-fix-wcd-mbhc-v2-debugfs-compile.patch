@@ -1,0 +1,30 @@
+diff --git a/techpack/audio/asoc/codecs/wcd-mbhc-v2.c b/techpack/audio/asoc/codecs/wcd-mbhc-v2.c
+--- a/techpack/audio/asoc/codecs/wcd-mbhc-v2.c
++++ b/techpack/audio/asoc/codecs/wcd-mbhc-v2.c
+@@ -33,7 +33,7 @@
+      defined(CONFIG_TARGET_PRODUCT_MUNCH) ||  \
+      defined(CONFIG_TARGET_PRODUCT_DAGU) || \
+      defined(CONFIG_TARGET_PRODUCT_PIPA)) &&  \
+-	defined(CONFIG_DEBUG_FS)
++	0 /* psyche-oneui9: upstream wcd-mbhc-v2 debugfs macros missing */
+ #include <linux/debugfs.h>
+ 
+ #define HEADSET_STATUS_RECORD_INDEX_PLUGIN_HEADSET (3)
+@@ -100,7 +100,7 @@
+      defined(CONFIG_TARGET_PRODUCT_MUNCH) ||  \
+      defined(CONFIG_TARGET_PRODUCT_DAGU) || \
+      defined(CONFIG_TARGET_PRODUCT_PIPA)) &&  \
+-	defined(CONFIG_DEBUG_FS)
++	0 /* psyche-oneui9: upstream wcd-mbhc-v2 debugfs macros missing */
+ static void add_headset_event(int status, int mask, int jackstatus) {
+ 	if (status == HEADSET_STATUS_RECORD_INDEX_PLUGOUT) {
+ 		headset_status[4] = maxF(headset_status[4], HEADSET_EVENT_PLUGOUT_HEADPHONE);
+@@ -2032,7 +2032,7 @@
+      defined(CONFIG_TARGET_PRODUCT_MUNCH) ||  \
+      defined(CONFIG_TARGET_PRODUCT_DAGU) || \
+      defined(CONFIG_TARGET_PRODUCT_PIPA)) &&  \
+-	defined(CONFIG_DEBUG_FS)
++	0 /* psyche-oneui9: upstream wcd-mbhc-v2 debugfs macros missing */
+ 	mbhc_debugfs_dir = debugfs_create_dir(DEBUGFS_DIR_NAME, NULL);
+ 	if (!IS_ERR(mbhc_debugfs_dir)) {
+ 		debugfs_create_file(DEBUGFS_HEADSET_STATUS_FILE_NAME, 0666,
