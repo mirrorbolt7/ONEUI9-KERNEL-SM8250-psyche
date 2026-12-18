@@ -1,0 +1,80 @@
+# Xiaomi 12X (psyche) — One UI 9 / Android 17 Compatibility Kconfig Fragment
+# Applied on top of psyche_defconfig (fuxue-linkong backport-5.10-bpf lineage).
+
+# Remove cgroup_disable=pressure so Android 17 lmkd / Memory Limiter gets full PSI+cgroup pressure.
+# Preserve ramoops_memreserve=4M for early-boot pstore crash recovery.
+CONFIG_CMDLINE="ramoops_memreserve=4M"
+CONFIG_CMDLINE_EXTEND=y
+
+# Do not force MIUI's micd static usermodehelper (absent in One UI 9 system).
+# CONFIG_STATIC_USERMODEHELPER is not set
+# CONFIG_LOCALVERSION_AUTO is not set
+
+# Filesystems required by One UI 9 (Android 17) logical partitions and APEX mounts
+CONFIG_EROFS_FS=y
+CONFIG_EROFS_FS_XATTR=y
+CONFIG_EROFS_FS_POSIX_ACL=y
+CONFIG_EROFS_FS_SECURITY=y
+CONFIG_EROFS_FS_ZIP=y
+CONFIG_EROFS_FS_PCPU_KTHREAD=y
+
+CONFIG_F2FS_FS=y
+CONFIG_F2FS_FS_SECURITY=y
+CONFIG_F2FS_FS_COMPRESSION=y
+
+CONFIG_OVERLAY_FS=y
+CONFIG_BLK_DEV_LOOP=y
+CONFIG_BLK_DEV_LOOP_MIN_COUNT=32
+CONFIG_DM_VERITY=y
+CONFIG_DM_VERITY_FEC=y
+
+# Android IPC & memory management (Android 17 Memory Limiter + ART userfaultfd GC)
+CONFIG_ANDROID_BINDER_IPC=y
+CONFIG_ANDROID_BINDERFS=y
+CONFIG_USERFAULTFD=y
+CONFIG_PSI=y
+CONFIG_MEMCG=y
+CONFIG_MEMCG_SWAP=y
+CONFIG_MEMCG_SWAP_ENABLED=y
+CONFIG_MEMCG_KMEM=y
+CONFIG_BLK_CGROUP=y
+CONFIG_CGROUP_SCHED=y
+CONFIG_CGROUP_FREEZER=y
+CONFIG_CGROUP_CPUACCT=y
+CONFIG_CGROUP_BPF=y
+
+# ZRAM tuned for Samsung RAM Plus (standard LZ4 default, ZSTD available, drop buggy LZ4KD)
+CONFIG_ZRAM=y
+# CONFIG_CRYPTO_LZ4KD is not set
+# CONFIG_ZRAM_DEF_COMP_LZ4KD is not set
+# CONFIG_ZRAM_DEF_COMP_ZSTD is not set
+CONFIG_ZRAM_DEF_COMP_LZ4=y
+CONFIG_ZRAM_WRITEBACK=y
+CONFIG_CRYPTO_LZ4=y
+CONFIG_CRYPTO_ZSTD=y
+
+# 5.10-backported eBPF & BPF LSM required by Android 17 bpfloader/netbpfload/netd
+CONFIG_BPF=y
+CONFIG_BPF_SYSCALL=y
+CONFIG_BPF_JIT=y
+CONFIG_BPF_JIT_ALWAYS_ON=y
+CONFIG_BPF_LSM=y
+CONFIG_BPF_PRELOAD=y
+CONFIG_NET_SCHED=y
+CONFIG_NET_CLS_ACT=y
+CONFIG_NET_CLS_BPF=y
+CONFIG_NET_ACT_BPF=y
+CONFIG_NETFILTER_XT_MATCH_BPF=y
+
+# SELinux development & bootparam support (enforcing vs permissive controlled at patch time)
+CONFIG_SECURITY_SELINUX=y
+CONFIG_SECURITY_SELINUX_DEVELOP=y
+CONFIG_SECURITY_SELINUX_BOOTPARAM=y
+
+# Always keep pstore/ramoops and /proc/config.gz available for diagnostics
+CONFIG_PSTORE=y
+CONFIG_PSTORE_CONSOLE=y
+CONFIG_PSTORE_PMSG=y
+CONFIG_PSTORE_RAM=y
+CONFIG_IKCONFIG=y
+CONFIG_IKCONFIG_PROC=y

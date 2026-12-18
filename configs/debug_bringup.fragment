@@ -1,0 +1,11 @@
+# Xiaomi 12X (psyche) — Phase 2 Bring-Up Debug Fragment
+# Enabled when DEBUG_BRINGUP=true; disabled in daily-driver release builds
+# so release kernels keep DEBUG_FS turned off.
+
+CONFIG_DEBUG_FS=y
+CONFIG_ZRAM_MEMORY_TRACKING=y
+CONFIG_PRINTK_TIME=y
+CONFIG_PSTORE=y
+CONFIG_PSTORE_CONSOLE=y
+CONFIG_PSTORE_PMSG=y
+CONFIG_PSTORE_RAM=y
