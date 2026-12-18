@@ -104,7 +104,6 @@ jobs:
       DEBUG_BRINGUP: ${{ github.event_name == 'workflow_dispatch' && format('{0}', inputs.debug_bringup) || 'true' }}
       UPSTREAM_REPO: ${{ github.event_name == 'workflow_dispatch' && inputs.upstream_repo || '' }}
       UPSTREAM_REF: ${{ github.event_name == 'workflow_dispatch' && inputs.upstream_ref || '' }}
-      CCACHE_DIR: ${{ runner.temp }}/ccache_psyche_oneui9
     steps:
       - name: Free runner disk space for kernel build
         run: |
@@ -115,10 +114,11 @@ jobs:
       - name: Checkout builder repository
         uses: actions/checkout@v4
 
-      - name: Restore ccache
+           - name: Restore ccache
         uses: actions/cache@v4
         with:
-          path: ${{ env.CCACHE_DIR }}
+-          path: ${{ env.CCACHE_DIR }}
++          path: ~/.cache/ccache_psyche_oneui9
           key: psyche-oneui9-ccache-${{ env.VARIANT }}-${{ env.ROOT_SOLUTION }}-${{ env.DEBUG_BRINGUP }}-${{ github.run_id }}
           restore-keys: |
             psyche-oneui9-ccache-${{ env.VARIANT }}-${{ env.ROOT_SOLUTION }}-${{ env.DEBUG_BRINGUP }}-
