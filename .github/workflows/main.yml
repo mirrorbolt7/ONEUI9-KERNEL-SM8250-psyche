@@ -1,0 +1,207 @@
+name: Build Xiaomi 12X (psyche) One UI 9 Kernel
+
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: "Display/vendor driver variant (use 'miui' for stock psyche fastboot vendor)"
+        required: true
+        type: choice
+        options:
+          - miui
+          - aosp
+        default: miui
+      selinux_mode:
+        description: "SELinux mode ('permissive' for Phase 2 bring-up, 'enforcing' for release)"
+        required: true
+        type: choice
+        options:
+          - permissive
+          - enforcing
+        default: permissive
+      uname_spoof:
+        description: "Targeted newuname release string for Android 17 bpfloader/netbpfload/netd"
+        required: true
+        type: choice
+        options:
+          - "5.10.248"
+          - "5.15.178"
+          - "6.6.80"
+          - "off"
+        default: "5.10.248"
+      uname_spoof_extended:
+        description: "Also spoof newuname for init and apexd (enable if One UI 9 rejects 4.19)"
+        required: true
+        type: boolean
+        default: false
+      root_solution:
+        description: "Kernel root integration ('none' for clean bring-up/APatch, 'bakasu-susfs' for BakaSU + SuSFS v2.4.0)"
+        required: true
+        type: choice
+        options:
+          - none
+          - bakasu-susfs
+        default: none
+      debug_bringup:
+        description: "Enable DEBUG_FS, ZRAM_MEMORY_TRACKING, and PRINTK_TIME (turn off for release builds)"
+        required: true
+        type: boolean
+        default: true
+      upstream_repo:
+        description: "Optional upstream kernel git URL override (backport-5.10-bpf lineage only; blank = pinned default)"
+        required: false
+        type: string
+        default: ""
+      upstream_ref:
+        description: "Optional upstream branch/tag/SHA override (blank = pinned SHA in config/upstream.env)"
+        required: false
+        type: string
+        default: ""
+      publish_release:
+        description: "Also publish artifacts as a GitHub Release"
+        required: true
+        type: boolean
+        default: false
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate Repo & Tests
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout builder repository
+        uses: actions/checkout@v4
+
+      - name: Install PyYAML for workflow validation
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3-yaml
+
+      - name: Run repository integrity and unit tests
+        run: python3 -m unittest discover -s tests -v
+
+  build:
+    name: Build psyche One UI 9 Kernel
+    needs: validate
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      VARIANT: ${{ github.event_name == 'workflow_dispatch' && inputs.variant || 'miui' }}
+      SELINUX_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.selinux_mode || 'permissive' }}
+      UNAME_SPOOF: ${{ github.event_name == 'workflow_dispatch' && inputs.uname_spoof || '5.10.248' }}
+      UNAME_SPOOF_EXTENDED: ${{ github.event_name == 'workflow_dispatch' && format('{0}', inputs.uname_spoof_extended) || 'false' }}
+      ROOT_SOLUTION: ${{ github.event_name == 'workflow_dispatch' && inputs.root_solution || 'none' }}
+      DEBUG_BRINGUP: ${{ github.event_name == 'workflow_dispatch' && format('{0}', inputs.debug_bringup) || 'true' }}
+      UPSTREAM_REPO: ${{ github.event_name == 'workflow_dispatch' && inputs.upstream_repo || '' }}
+      UPSTREAM_REF: ${{ github.event_name == 'workflow_dispatch' && inputs.upstream_ref || '' }}
+      CCACHE_DIR: ${{ runner.temp }}/ccache_psyche_oneui9
+    steps:
+      - name: Free runner disk space for kernel build
+        run: |
+          df -h
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/share/swift || true
+          df -h
+
+      - name: Checkout builder repository
+        uses: actions/checkout@v4
+
+      - name: Restore ccache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: psyche-oneui9-ccache-${{ env.VARIANT }}-${{ env.ROOT_SOLUTION }}-${{ env.DEBUG_BRINGUP }}-${{ github.run_id }}
+          restore-keys: |
+            psyche-oneui9-ccache-${{ env.VARIANT }}-${{ env.ROOT_SOLUTION }}-${{ env.DEBUG_BRINGUP }}-
+            psyche-oneui9-ccache-${{ env.VARIANT }}-
+            psyche-oneui9-ccache-
+
+      - name: Setup Ubuntu 24.04 clang/lld/cross-binutils toolchain
+        run: bash scripts/setup_toolchain.sh
+
+      - name: Build, verify, and package kernel
+        run: bash scripts/build.sh
+
+      - name: Write GitHub Step Summary
+        run: |
+          {
+            echo "## Xiaomi 12X (\`psyche\`) One UI 9 Kernel Build"
+            echo ""
+            echo "| Option | Value |"
+            echo "|---|---|"
+            echo "| Variant | \`${VARIANT}\` |"
+            echo "| SELinux Mode | \`${SELINUX_MODE}\` |"
+            echo "| Uname Spoof | \`${UNAME_SPOOF}\` (extended=\`${UNAME_SPOOF_EXTENDED}\`) |"
+            echo "| Root Solution | \`${ROOT_SOLUTION}\` |"
+            echo "| Debug Bring-Up | \`${DEBUG_BRINGUP}\` |"
+            echo ""
+            echo "### AnyKernel3 ZIP Checksum (Boot Header v3 safe — \`boot\` \`Image\` only)"
+            echo '```text'
+            cat dist/AnyKernel3_SHA256SUMS.txt
+            echo '```'
+            echo ""
+            echo "### Phase-2 \`raw-boot-assets\` Checksums"
+            echo '```text'
+            cat dist/raw-boot-assets/SHA256SUMS
+            echo '```'
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Upload AnyKernel3 flashable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: psyche-oneui9-anykernel3-${{ env.VARIANT }}-${{ env.SELINUX_MODE }}-${{ env.ROOT_SOLUTION }}-${{ github.run_id }}
+          path: |
+            dist/AnyKernel3_*.zip
+            dist/AnyKernel3_SHA256SUMS.txt
+          compression-level: 0
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Upload Phase-2 raw-boot-assets bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: psyche-oneui9-raw-boot-assets-${{ env.VARIANT }}-${{ env.SELINUX_MODE }}-${{ env.ROOT_SOLUTION }}-${{ github.run_id }}
+          path: dist/raw-boot-assets
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Publish GitHub Release (on v* tag pushes or when publish_release=true)
+        if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          tar -C dist -czf dist/raw-boot-assets.tar.gz raw-boot-assets
+          if [[ "${GITHUB_REF_NAME}" == v* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="psyche-oneui9-$(date -u +%Y%m%d)-run${GITHUB_RUN_NUMBER}"
+          fi
+          TITLE="Xiaomi 12X (psyche) One UI 9 Kernel (${VARIANT} / ${SELINUX_MODE} / ${ROOT_SOLUTION})"
+          NOTES="$(cat dist/AnyKernel3_SHA256SUMS.txt; echo ''; echo 'Manifest:'; cat dist/raw-boot-assets/build-manifest.json)"
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" \
+              dist/AnyKernel3_*.zip \
+              dist/AnyKernel3_SHA256SUMS.txt \
+              dist/raw-boot-assets.tar.gz \
+              --clobber
+          else
+            gh release create "${TAG}" \
+              dist/AnyKernel3_*.zip \
+              dist/AnyKernel3_SHA256SUMS.txt \
+              dist/raw-boot-assets.tar.gz \
+              --target "${GITHUB_SHA}" \
+              --title "${TITLE}" \
+              --notes "${NOTES}"
+          fi
