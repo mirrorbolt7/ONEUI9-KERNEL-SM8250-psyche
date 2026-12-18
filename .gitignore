@@ -1,0 +1,16 @@
+# Local build workspace and compiled artifacts
+work/
+dist/
+out/
+*.zip
+*.img
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# OS / Editor noise
+.DS_Store
+Thumbs.db
+*.swp
